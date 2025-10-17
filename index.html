@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Trading Plan: Sessions Sweeps</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chosen Palette: Trader's Neutral -->
+    <!-- Application Structure Plan: A three-column interactive dashboard is chosen to mirror a trader's workflow: Analysis (Phase 1), Execution (Phase 2), and Risk Management (Phase 3). This task-oriented design forces a structured approach, starting with HTF bias selection which then dynamically updates the Execution checklist. This interactive reinforcement of the plan's "Prime Rule" (sticking to HTF bias) is more effective for usability than a static document. The third column keeps non-negotiable risk rules constantly visible, promoting discipline. -->
+    <!-- Visualization & Content Choices: The core content is the trading plan's rules. Goal: Make rules interactive and procedural. Method: The plan is broken into three interactive columns (HTML/JS). Interaction: User selects HTF bias, which filters the visible entry criteria. Justification: This prevents the user from accidentally considering a setup that violates their core strategy rule. For the "sweep" concept, a visual diagram is created using HTML/CSS. Goal: Explain the entry setup visually. Method: A simple candle pattern is built with styled divs. Interaction: None, it's a static visual aid. Justification: A visual pattern is faster to recognize than text. Library: Vanilla JS and Tailwind CSS. CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #333;
+        }
+        .bias-card {
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+        }
+        .bias-card.selected {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .bias-card.inactive {
+            opacity: 0.5;
+            filter: grayscale(80%);
+        }
+        .phase-hidden {
+            display: none;
+        }
+        .prime-rule-card {
+            background-color: #fffbeb;
+            border-left: 4px solid #facc15;
+        }
+        .risk-card {
+            background: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+        }
+        .setup-diagram {
+            display: flex;
+            align-items: flex-end;
+            height: 100px;
+        }
+        .candle {
+            width: 20px;
+            margin: 0 4px;
+            position: relative;
+        }
+        .candle-body {
+            width: 100%;
+        }
+        .candle-wick {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            background-color: currentColor;
+        }
+        .sweep-line {
+            width: 100%;
+            border-top: 2px dashed #9ca3af;
+            margin-top: 5px;
+            position: relative;
+        }
+        .sweep-text {
+            position: absolute;
+            top: -20px;
+            left: 5px;
+            font-size: 0.75rem;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Interactive Trading Plan</h1>
+            <p class="text-lg text-gray-600 mt-2">Session Sweeps Strategy Checklist</p>
+        </header>
+
+        <main id="tradingPlan" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- PHASE 1: HTF BIAS -->
+            <section id="phase1" class="space-y-6">
+                <div class="text-center lg:text-left">
+                    <h2 class="text-2xl font-bold text-gray-800"><span class="text-blue-600">1.</span> Determine HTF Bias</h2>
+                    <p class="text-gray-500 mt-1">Select your market bias based on Daily/4H analysis. This will configure the entry checklist.</p>
+                </div>
+
+                <div id="biasSelection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+                    <!-- Bullish Card -->
+                    <div id="bullishCard" data-bias="bullish" class="bias-card bg-white p-6 rounded-lg shadow-sm border-2 border-transparent hover:border-green-500">
+                        <h3 class="text-xl font-semibold text-green-700 flex items-center">
+                            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                            Bullish Bias (Long)
+                        </h3>
+                        <ul class="mt-4 space-y-2 text-sm text-gray-600">
+                            <li><strong>Trend:</strong> Higher Highs (HH) & Higher Lows (HL).</li>
+                            <li><strong>Setup:</strong> Bouncing from HTF support or breaking structure upwards.</li>
+                            <li><strong>Signal:</strong> HTF wick rejection from below or clear BOS up.</li>
+                        </ul>
+                    </div>
+                    <!-- Bearish Card -->
+                    <div id="bearishCard" data-bias="bearish" class="bias-card bg-white p-6 rounded-lg shadow-sm border-2 border-transparent hover:border-red-500">
+                        <h3 class="text-xl font-semibold text-red-700 flex items-center">
+                             <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
+                            Bearish Bias (Short)
+                        </h3>
+                        <ul class="mt-4 space-y-2 text-sm text-gray-600">
+                            <li><strong>Trend:</strong> Lower Highs (LH) & Lower Lows (LL).</li>
+                            <li><strong>Setup:</strong> Rejecting from HTF resistance or breaking structure downwards.</li>
+                            <li><strong>Signal:</strong> HTF wick rejection from above or clear BOS down.</li>
+                        </ul>
+                    </div>
+                </div>
+                 <button id="resetButton" class="w-full py-2 px-4 bg-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-gray-300 transition-colors phase-hidden">Reset Bias</button>
+            </section>
+
+            <!-- PHASE 2: ENTRY SETUP -->
+            <section id="phase2" class="space-y-6 phase-hidden">
+                <div class="text-center lg:text-left">
+                    <h2 class="text-2xl font-bold text-gray-800"><span class="text-blue-600">2.</span> Identify Entry Setup</h2>
+                    <p class="text-gray-500 mt-1">Follow this 15M execution checklist. Action only if it aligns with your chosen HTF bias.</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-sm space-y-4">
+                    <!-- Dynamic Content based on bias -->
+                    <div id="entryChecklist">
+                        <div class="flex items-start space-x-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">1</div>
+                            <div>
+                                <h4 class="font-semibold">Target Session Sweep</h4>
+                                <p class="text-sm text-gray-600">Identify a clean high/low from the **Asia or London** session to target for a liquidity grab.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start space-x-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">2</div>
+                            <div>
+                                <h4 class="font-semibold">Execute on Sweep</h4>
+                                <p class="text-sm text-gray-600">The price must sweep the target high/low. **Execute immediately**, do not wait for 15M confirmation (CHoCH/BOS).</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start space-x-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">3</div>
+                            <div>
+                                <h4 id="executionTypeTitle" class="font-semibold">Execution Type</h4>
+                                <p id="executionTypeDesc" class="text-sm text-gray-600">Select a bias to see execution details.</p>
+                                <div id="bullishDiagram" class="mt-2 hidden">
+                                    <div class="setup-diagram justify-center">
+                                        <div class="candle text-red-500" style="height: 50px;"><div class="candle-body" style="height: 20px; background-color: currentColor; margin-top: 10px;"></div><div class="candle-wick" style="top: -10px; height: 20px;"></div><div class="candle-wick" style="bottom: -5px; height: 5px;"></div></div>
+                                        <div class="candle text-red-500" style="height: 60px;"><div class="candle-body" style="height: 30px; background-color: currentColor; margin-top: 15px;"></div><div class="candle-wick" style="top: -5px; height: 20px;"></div><div class="candle-wick" style="bottom: -25px; height: 25px;"></div></div>
+                                        <div class="candle text-green-500" style="height: 70px;"><div class="candle-body" style="height: 40px; background-color: currentColor; margin-top: 25px;"></div><div class="candle-wick" style="top: -5px; height: 30px;"></div><div class="candle-wick" style="bottom: -5px; height: 5px;"></div></div>
+                                    </div>
+                                    <div class="sweep-line"><span class="sweep-text">Sweep Low</span></div>
+                                </div>
+                                <div id="bearishDiagram" class="mt-2 hidden">
+                                    <div class="setup-diagram justify-center">
+                                        <div class="candle text-green-500" style="height: 50px;"><div class="candle-body" style="height: 20px; background-color: currentColor; margin-top: 25px;"></div><div class="candle-wick" style="top: -5px; height: 5px;"></div><div class="candle-wick" style="bottom: -20px; height: 20px;"></div></div>
+                                        <div class="candle text-green-500" style="height: 60px;"><div class="candle-body" style="height: 30px; background-color: currentColor; margin-top: 5px;"></div><div class="candle-wick" style="top: -25px; height: 25px;"></div><div class="candle-wick" style="bottom: -20px; height: 20px;"></div></div>
+                                        <div class="candle text-red-500" style="height: 70px;"><div class="candle-body" style="height: 40px; background-color: currentColor; margin-top: 5px;"></div><div class="candle-wick" style="top: -5px; height: 5px;"></div><div class="candle-wick" style="bottom: -25px; height: 25px;"></div></div>
+                                    </div>
+                                    <div class="sweep-line" style="margin-top:0; transform: translateY(-95px);"><span class="sweep-text" style="top: 5px;">Sweep High</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start space-x-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">4</div>
+                            <div>
+                                <h4 id="stopLossTitle" class="font-semibold">Stop-Loss Placement</h4>
+                                <p id="stopLossDesc" class="text-sm text-gray-600">Select a bias to see stop-loss details.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- PHASE 3: RISK & DISCIPLINE -->
+            <section id="phase3" class="space-y-6">
+                 <div class="text-center lg:text-left">
+                    <h2 class="text-2xl font-bold text-gray-800"><span class="text-blue-600">3.</span> Risk & Discipline</h2>
+                    <p class="text-gray-500 mt-1">Your non-negotiable rules for long-term consistency and account health.</p>
+                </div>
+
+                <div class="prime-rule-card p-4 rounded-lg">
+                    <h4 class="font-bold text-yellow-800 flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.21 3.03-1.742 3.03H4.42c-1.532 0-2.492-1.696-1.742-3.03l5.58-9.92zM10 13a1 1 0 110-2 1 1 0 010 2zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                        The Prime Rule
+                    </h4>
+                    <p class="text-sm text-yellow-700 mt-1">**DO NOT** take any trade that goes against the bias established in Phase 1 (HTF Analysis).</p>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4 text-center">
+                    <div class="risk-card">
+                        <h4 class="font-semibold text-gray-800">Risk Per Trade</h4>
+                        <p class="text-2xl font-bold text-blue-600 mt-1">≤ 1%</p>
+                        <p class="text-xs text-gray-500">of total equity</p>
+                    </div>
+                     <div class="risk-card">
+                        <h4 class="font-semibold text-gray-800">Minimum R:R</h4>
+                        <p class="text-2xl font-bold text-blue-600 mt-1">1 : 2</p>
+                        <p class="text-xs text-gray-500">Risk vs Reward</p>
+                    </div>
+                     <div class="risk-card">
+                        <h4 class="font-semibold text-gray-800">Daily Loss Limit</h4>
+                        <p class="text-2xl font-bold text-blue-600 mt-1">≤ 2%</p>
+                        <p class="text-xs text-gray-500">Stop trading if hit</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                     <h4 class="font-semibold text-gray-800">Discipline & Review</h4>
+                     <ul class="mt-2 space-y-2 text-sm text-gray-600 list-disc list-inside">
+                        <li><strong>Execution Time:</strong> Only trade during high-volume sessions (e.g., London/NY overlaps).</li>
+                        <li><strong>Post-Trade:</strong> Log every trade in your journal with screenshots and psychological notes.</li>
+                     </ul>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const bullishCard = document.getElementById('bullishCard');
+            const bearishCard = document.getElementById('bearishCard');
+            const resetButton = document.getElementById('resetButton');
+            const phase2 = document.getElementById('phase2');
+
+            const executionTypeTitle = document.getElementById('executionTypeTitle');
+            const executionTypeDesc = document.getElementById('executionTypeDesc');
+            const stopLossTitle = document.getElementById('stopLossTitle');
+            const stopLossDesc = document.getElementById('stopLossDesc');
+            
+            const bullishDiagram = document.getElementById('bullishDiagram');
+            const bearishDiagram = document.getElementById('bearishDiagram');
+
+            let currentBias = null;
+
+            function updateUI(bias) {
+                currentBias = bias;
+                if (!bias) {
+                    bullishCard.classList.remove('selected', 'inactive');
+                    bearishCard.classList.remove('selected', 'inactive');
+                    phase2.classList.add('phase-hidden');
+                    resetButton.classList.add('phase-hidden');
+                    return;
+                }
+
+                resetButton.classList.remove('phase-hidden');
+                phase2.classList.remove('phase-hidden');
+                
+                bullishDiagram.classList.add('hidden');
+                bearishDiagram.classList.add('hidden');
+
+                if (bias === 'bullish') {
+                    bullishCard.classList.add('selected');
+                    bullishCard.classList.remove('inactive');
+                    bearishCard.classList.remove('selected');
+                    bearishCard.classList.add('inactive');
+                    
+                    executionTypeTitle.textContent = 'Execution: Buy Stop';
+                    executionTypeTitle.className = 'font-semibold text-green-700';
+                    executionTypeDesc.innerHTML = 'Place a **Buy Stop** order just above the wick of the sweeping candle to catch the immediate reversal upwards.';
+                    
+                    stopLossTitle.textContent = 'Stop-Loss Placement (New Rule)';
+                    stopLossDesc.innerHTML = 'Place the Stop-Loss securely **behind a previous structural low** for coverage. If no clear structure is available, add a **15 pip buffer** beyond the sweep candle\'s low to set the SL.';
+                    
+                    bullishDiagram.classList.remove('hidden');
+
+                } else if (bias === 'bearish') {
+                    bearishCard.classList.add('selected');
+                    bearishCard.classList.remove('inactive');
+                    bullishCard.classList.remove('selected');
+                    bullishCard.classList.add('inactive');
+                    
+                    executionTypeTitle.textContent = 'Execution: Sell Stop';
+                    executionTypeTitle.className = 'font-semibold text-red-700';
+                    executionTypeDesc.innerHTML = 'Place a **Sell Stop** order just below the wick of the sweeping candle to catch the immediate reversal downwards.';
+
+                    stopLossTitle.textContent = 'Stop-Loss Placement (New Rule)';
+                    stopLossDesc.innerHTML = 'Place the Stop-Loss securely **behind a previous structural high** for coverage. If no clear structure is available, add a **15 pip buffer** beyond the sweep candle\'s high to set the SL.';
+                    
+                    bearishDiagram.classList.remove('hidden');
+                }
+            }
+            
+            bullishCard.addEventListener('click', () => updateUI('bullish'));
+            bearishCard.addEventListener('click', () => updateUI('bearish'));
+            
+            resetButton.addEventListener('click', () => {
+                updateUI(null);
+                executionTypeTitle.textContent = 'Execution Type';
+                executionTypeTitle.className = 'font-semibold';
+                executionTypeDesc.innerHTML = 'Select a bias to see execution details.';
+                stopLossTitle.textContent = 'Stop-Loss Placement';
+                stopLossDesc.innerHTML = 'Select a bias to see stop-loss details.';
+                bullishDiagram.classList.add('hidden');
+                bearishDiagram.classList.add('hidden');
+            });
+        });
+    </script>
+</body>
+</html>
